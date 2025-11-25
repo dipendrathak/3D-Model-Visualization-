@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seoul City 3D Model Viewer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: #0a0a16;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Background */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .gradient-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a16 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #1a2a6c 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        
+        .floating-shapes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            animation: float 20s infinite linear;
+        }
+        
+        .shape:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .shape:nth-child(2) {
+            width: 120px;
+            height: 120px;
+            top: 60%;
+            left: 80%;
+            animation-delay: -5s;
+            animation-duration: 25s;
+        }
+        
+        .shape:nth-child(3) {
+            width: 60px;
+            height: 60px;
+            top: 80%;
+            left: 20%;
+            animation-delay: -10s;
+            animation-duration: 30s;
+        }
+        
+        .shape:nth-child(4) {
+            width: 100px;
+            height: 100px;
+            top: 10%;
+            left: 70%;
+            animation-delay: -15s;
+        }
+        
+        .grid-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 40s linear infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                transform: translate(20px, 40px) rotate(90deg);
+            }
+            50% {
+                transform: translate(40px, 0) rotate(180deg);
+            }
+            75% {
+                transform: translate(20px, -40px) rotate(270deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+            }
+        }
+        
+        @keyframes gridMove {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+        
+        header {
+            text-align: center;
+            padding: 2rem 1rem;
+            background: rgba(10, 10, 22, 0.7);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(90deg, #4fc3f7, #29b6f6, #03a9f4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .model-selector {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .model-btn {
+            padding: 0.7rem 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .model-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .model-btn.active {
+            background: rgba(79, 195, 247, 0.3);
+            border-color: #4fc3f7;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            gap: 2rem;
+            position: relative;
+        }
+        
+        .model-container {
+            flex: 3;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .model-wrapper {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 56.25%; /* 16:9 aspect ratio */
+        }
+        
+        .model-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .model-info {
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .model-info p {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 0.5rem;
+        }
+        
+        .model-info a {
+            color: #4fc3f7;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .model-info a:hover {
+            color: #29b6f6;
+            text-decoration: underline;
+        }
+        
+        .sidebar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+        
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .details-list {
+            list-style: none;
+        }
+        
+        .details-list li {
+            padding: 0.7rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .details-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .details-list .label {
+            font-weight: 600;
+        }
+        
+        .details-list .value {
+            opacity: 0.9;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        
+        .control-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 0.8rem;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn i {
+            font-size: 1.2rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: auto;
+            position: relative;
+        }
+        
+        @media (max-width: 968px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                flex-direction: row;
+            }
+            
+            .card {
+                flex: 1;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .subtitle {
+                font-size: 1rem;
+            }
+            
+            .model-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .model-btn {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background">
+        <div class="gradient-bg"></div>
+        <div class="floating-shapes">
+            <div class="shape"></div>
+            <div class="shape"></div>
+            <div class="shape"></div>
+            <div class="shape"></div>
+        </div>
+        <div class="grid-lines"></div>
+    </div>
+    
+    <header>
+        <h1>Seoul City 3D Model</h1>
+        <p class="subtitle">Explore these beautifully rendered game-ready models of Seoul City, created in Blender with PBR materials.</p>
+        
+        <div class="model-selector">
+            <button class="model-btn active" data-model="seoul">
+                <i class="fas fa-city"></i> Seoul City
+            </button>
+            <button class="model-btn" data-model="free3d">
+                <i class="fas fa-building"></i> Free3D Model
+            </button>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="model-container">
+            <div class="model-wrapper">
+                <!-- Seoul City Model (Default) -->
+                <iframe id="seoul-model" title="Seoul City | Gameready | Render | Blender | PBR" 
+                        frameborder="0" 
+                        allowfullscreen 
+                        mozallowfullscreen="true" 
+                        webkitallowfullscreen="true" 
+                        allow="autoplay; fullscreen; xr-spatial-tracking" 
+                        xr-spatial-tracking 
+                        execution-while-out-of-viewport 
+                        execution-while-not-rendered 
+                        web-share 
+                        src="https://sketchfab.com/models/437c621c016c4f15a68b106ba2c4db87/embed">
+                </iframe>
+                
+                <!-- Free3D Model (Hidden by default) -->
+                <iframe id="free3d-model" title="Free3DModel" 
+                        frameborder="0" 
+                        allowfullscreen 
+                        mozallowfullscreen="true" 
+                        webkitallowfullscreen="true" 
+                        allow="autoplay; fullscreen; xr-spatial-tracking" 
+                        xr-spatial-tracking 
+                        execution-while-out-of-viewport 
+                        execution-while-not-rendered 
+                        web-share 
+                        src="https://sketchfab.com/models/c9fbac0b50ee420e9b536b9d0c94f909/embed"
+                        style="display: none;">
+                </iframe>
+            </div>
+            <div class="model-info">
+                <p id="model-info-text">
+                    <a href="https://sketchfab.com/3d-models/seoul-city-gameready-render-blender-pbr-437c621c016c4f15a68b106ba2c4db87?utm_medium=embed&utm_campaign=share-popup&utm_content=437c621c016c4f15a68b106ba2c4db87" target="_blank" rel="nofollow">
+                        Seoul City | Gameready | Render | Blender | PBR
+                    </a> by 
+                    <a href="https://sketchfab.com/abhayexe?utm_medium=embed&utm_campaign=share-popup&utm_content=437c621c016c4f15a68b106ba2c4db87" target="_blank" rel="nofollow">
+                        abhayexe
+                    </a> on 
+                    <a href="https://sketchfab.com?utm_medium=embed&utm_campaign=share-popup&utm_content=437c621c016c4f15a68b106ba2c4db87" target="_blank" rel="nofollow">
+                        Sketchfab
+                    </a>
+                </p>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="card">
+                <h2>Model Details</h2>
+                <ul class="details-list" id="model-details">
+                    <li>
+                        <span class="label">Title:</span>
+                        <span class="value">Seoul City</span>
+                    </li>
+                    <li>
+                        <span class="label">Type:</span>
+                        <span class="value">Game-ready 3D Model</span>
+                    </li>
+                    <li>
+                        <span class="label">Software:</span>
+                        <span class="value">Blender</span>
+                    </li>
+                    <li>
+                        <span class="label">Rendering:</span>
+                        <span class="value">PBR Materials</span>
+                    </li>
+                    <li>
+                        <span class="label">Creator:</span>
+                        <span class="value">abhayexe</span>
+                    </li>
+                    <li>
+                        <span class="label">Platform:</span>
+                        <span class="value">Sketchfab</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2>Viewer Controls</h2>
+                <p>Use your mouse to explore the model:</p>
+                <ul class="details-list">
+                    <li>Left-click + drag to rotate</li>
+                    <li>Right-click + drag to pan</li>
+                    <li>Scroll to zoom in/out</li>
+                </ul>
+                
+                <div class="controls">
+                    <button class="control-btn" id="reset-view">
+                        <i class="fas fa-redo"></i> Reset View
+                    </button>
+                    <button class="control-btn" id="fullscreen-btn">
+                        <i class="fas fa-expand"></i> Fullscreen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>3D visualization</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const modelButtons = document.querySelectorAll('.model-btn');
+            const seoulModel = document.getElementById('seoul-model');
+            const free3dModel = document.getElementById('free3d-model');
+            const modelInfoText = document.getElementById('model-info-text');
+            const modelDetails = document.getElementById('model-details');
+            const resetViewBtn = document.getElementById('reset-view');
+            const fullscreenBtn = document.getElementById('fullscreen-btn');
+            
+            // Model switching functionality
+            modelButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const modelType = this.getAttribute('data-model');
+                    
+                    // Update active button
+                    modelButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show/hide models
+                    if (modelType === 'seoul') {
+                        seoulModel.style.display = 'block';
+                        free3dModel.style.display = 'none';
+                        
+                        // Update model info
+                        modelInfoText.innerHTML = `
+                            <a href="https://sketchfab.com/3d-models/seoul-city-gameready-render-blender-pbr-437c621c016c4f15a68b106ba2c4db87?utm_medium=embed&utm_campaign=share-popup&utm_content=437c621c016c4f15a68b106ba2c4db87" target="_blank" rel="nofollow">
+                                Seoul City | Gameready | Render | Blender | PBR
+                            </a> by 
+                            <a href="https://sketchfab.com/abhayexe?utm_medium=embed&utm_campaign=share-popup&utm_content=437c621c016c4f15a68b106ba2c4db87" target="_blank" rel="nofollow">
+                                abhayexe
+                            </a> on 
+                            <a href="https://sketchfab.com?utm_medium=embed&utm_campaign=share-popup&utm_content=437c621c016c4f15a68b106ba2c4db87" target="_blank" rel="nofollow">
+                                Sketchfab
+                            </a>
+                        `;
+                        
+                        // Update model details
+                        modelDetails.innerHTML = `
+                            <li>
+                                <span class="label">Title:</span>
+                                <span class="value">Seoul City</span>
+                            </li>
+                            <li>
+                                <span class="label">Type:</span>
+                                <span class="value">Game-ready 3D Model</span>
+                            </li>
+                            <li>
+                                <span class="label">Software:</span>
+                                <span class="value">Blender</span>
+                            </li>
+                            <li>
+                                <span class="label">Rendering:</span>
+                                <span class="value">PBR Materials</span>
+                            </li>
+                            <li>
+                                <span class="label">Creator:</span>
+                                <span class="value">abhayexe</span>
+                            </li>
+                            <li>
+                                <span class="label">Platform:</span>
+                                <span class="value">Sketchfab</span>
+                            </li>
+                        `;
+                    } else if (modelType === 'free3d') {
+                        seoulModel.style.display = 'none';
+                        free3dModel.style.display = 'block';
+                        
+                        // Update model info
+                        modelInfoText.innerHTML = `
+                            <a href="https://sketchfab.com/3d-models/free3dmodel-c9fbac0b50ee420e9b536b9d0c94f909?utm_medium=embed&utm_campaign=share-popup&utm_content=c9fbac0b50ee420e9b536b9d0c94f909" target="_blank" rel="nofollow">
+                                Free3DModel
+                            </a> by 
+                            <a href="https://sketchfab.com/thakurnikee47?utm_medium=embed&utm_campaign=share-popup&utm_content=c9fbac0b50ee420e9b536b9d0c94f909" target="_blank" rel="nofollow">
+                                thakurnikee47
+                            </a> on 
+                            <a href="https://sketchfab.com?utm_medium=embed&utm_campaign=share-popup&utm_content=c9fbac0b50ee420e9b536b9d0c94f909" target="_blank" rel="nofollow">
+                                Sketchfab
+                            </a>
+                        `;
+                        
+                        // Update model details
+                        modelDetails.innerHTML = `
+                            <li>
+                                <span class="label">Title:</span>
+                                <span class="value">Free3DModel</span>
+                            </li>
+                            <li>
+                                <span class="label">Type:</span>
+                                <span class="value">3D Model</span>
+                            </li>
+                            <li>
+                                <span class="label">Creator:</span>
+                                <span class="value">thakurnikee47</span>
+                            </li>
+                            <li>
+                                <span class="label">Platform:</span>
+                                <span class="value">Sketchfab</span>
+                            </li>
+                        `;
+                    }
+                });
+            });
+            
+            // Reset view button functionality
+            resetViewBtn.addEventListener('click', function() {
+                // This would typically reset the 3D view, but since we're using iframes,
+                // we'll just reload the current model
+                const activeModel = document.querySelector('.model-btn.active').getAttribute('data-model');
+                if (activeModel === 'seoul') {
+                    seoulModel.src = seoulModel.src;
+                } else {
+                    free3dModel.src = free3dModel.src;
+                }
+            });
+            
+            // Fullscreen button functionality
+            fullscreenBtn.addEventListener('click', function() {
+                const modelWrapper = document.querySelector('.model-wrapper');
+                if (modelWrapper.requestFullscreen) {
+                    modelWrapper.requestFullscreen();
+                } else if (modelWrapper.mozRequestFullScreen) {
+                    modelWrapper.mozRequestFullScreen();
+                } else if (modelWrapper.webkitRequestFullscreen) {
+                    modelWrapper.webkitRequestFullscreen();
+                } else if (modelWrapper.msRequestFullscreen) {
+                    modelWrapper.msRequestFullscreen();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
